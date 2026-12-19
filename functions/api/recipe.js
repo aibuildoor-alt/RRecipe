@@ -72,14 +72,14 @@ const json = (body, status = 200) =>
 
 export async function onRequestPost({ request, env }) {
   if (!env.AI) {
-    return json({ error: "The site isn't set up yet: add a Workers AI binding named AI in Cloudflare, then redeploy." }, 500);
+    return json({ error: "The site isn't set up yet: add a Workers AI binding named AI in Cloudflare, then redeploy.", code: "setup" }, 500);
   }
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return json({ error: "Bad request." }, 400);
+    return json({ error: "Bad request.", code: "bad" }, 400);
   }
 
   const lang = body.lang === "European Portuguese" ? "European Portuguese" : "English";
@@ -90,12 +90,12 @@ export async function onRequestPost({ request, env }) {
   let prompt;
   if (adjust) {
     const current = Recipe.safeParse(body.current);
-    if (!current.success) return json({ error: "Nothing to adjust yet. Get settings for a recipe first." }, 400);
-    if (adjust.length > MAX_TEXT) return json({ error: "That change request is too long." }, 400);
+    if (!current.success) return json({ error: "Nothing to adjust yet. Get settings for a recipe first.", code: "nothing" }, 400);
+    if (adjust.length > MAX_TEXT) return json({ error: "That change request is too long.", code: "tooLong" }, 400);
     prompt = `Write all text in ${lang}.\n\nCurrent settings:\n${JSON.stringify(current.data)}\n\nChange requested by the user:\n"""${adjust}"""\n\nReturn the full updated recipe.`;
   } else {
-    if (!recipe) return json({ error: "Describe a dish first." }, 400);
-    if (recipe.length > MAX_TEXT) return json({ error: `Please keep the recipe under ${MAX_TEXT} characters.` }, 400);
+    if (!recipe) return json({ error: "Describe a dish first.", code: "describe" }, 400);
+    if (recipe.length > MAX_TEXT) return json({ error: `Please keep the recipe under ${MAX_TEXT} characters.`, code: "tooLong" }, 400);
     prompt = `Servings: ${servings}\nWrite all text in ${lang}.\n\nThe user's recipe or idea:\n"""${recipe}"""`;
   }
 
@@ -116,10 +116,10 @@ export async function onRequestPost({ request, env }) {
     } catch (err) {
       const msg = String(err?.message || err);
       if (/neuron|daily|limit|quota|capacity|4006|3036/i.test(msg)) {
-        return json({ error: "Today's free AI allowance is used up. Try again tomorrow." }, 429);
+        return json({ error: "Today's free AI allowance is used up. Try again tomorrow.", code: "limit" }, 429);
       }
       if (attempt === 2) {
-        return json({ error: "The AI service had a problem. Try again." }, 502);
+        return json({ error: "The AI service had a problem. Try again.", code: "ai" }, 502);
       }
       continue;
     }
@@ -137,5 +137,5 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  return json({ error: "The AI didn't return a complete recipe. Try again, or describe the dish in more detail." }, 502);
+  return json({ error: "The AI didn't return a complete recipe. Try again, or describe the dish in more detail.", code: "incomplete" }, 502);
 }
