@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RRecipe</title>
+<meta name="description" content="Describe a dish in plain words and get TM7 manual-mode settings: time, temperature, speed and reverse for every step.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#1a1d21;--ink:#eceef0;--soft:#a3abb3;--line:#353a40;--panel:#23272c;--acc:#e8432e;--accInk:#ffffff;--disp:#1c1c1c;--dispInk:#f2f4f5;--dispSoft:#8c8c8c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--bg);color:var(--ink);border-bottom:3px solid var(--acc)}
+header h1{color:var(--acc)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px;justify-content:space-between}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;max-width:52ch;font-size:17px}
+main .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+textarea,input,select{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{min-height:150px;resize:vertical}
+textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:1px;border-color:var(--acc)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px Figtree,sans-serif;cursor:pointer}
+.chips button:hover{border-color:var(--acc)}
+.go{margin-top:18px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:var(--accInk);font:800 18px Figtree,sans-serif;cursor:pointer}
+.go[disabled]{opacity:.6;cursor:progress}
+.status{min-height:1.5em;margin:10px 0 0;color:var(--soft);font-size:15px}
+.status.err{color:var(--acc)}
+.note{font-size:14px;color:var(--soft);margin:16px 0 0}
+.res{background:var(--panel);border-radius:16px;padding:clamp(16px,2.5vw,28px)}
+.reshead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.reshead h2{font-size:clamp(24px,3.4vw,34px);margin:0}
+.tag{font-size:14px;color:var(--soft)}
+.tools{display:flex;gap:8px}
+.tools button{min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer}
+ul.ing{columns:2 220px;gap:24px;padding-left:20px;margin:8px 0 4px}
+ul.ing li{break-inside:avoid;margin-bottom:2px}
+h3{font-size:18px;margin:22px 0 10px}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.step{background:#2c3137;border-radius:12px;padding:14px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 12px}
+.num{grid-row:span 3;width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;font-weight:800}
+.act{font-weight:600;font-size:17px}
+.add{color:var(--soft);font-size:15px}
+.disp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--disp);color:var(--dispInk);border-radius:10px;margin-top:8px;overflow:hidden}
+.disp{background:#16191c;border:1px solid #3a4047}
+.disp div{padding:9px 10px;border-left:1px solid #3a4047}
+.disp div:first-child{border-left:0}
+.disp small{display:block;color:var(--dispSoft);font-size:13px}
+.disp b{font-size:clamp(17px,2.4vw,22px);font-weight:800;white-space:nowrap}
+.disp .on b{color:#ff8a73}
+.disp svg{width:20px;height:20px;vertical-align:-3px;margin-right:4px}
+@media(max-width:420px){.disp{grid-template-columns:repeat(2,minmax(0,1fr))}.disp div:nth-child(3){border-left:0}.disp div:nth-child(n+3){border-top:1px solid #343a40}}
+.extra{grid-column:2;font-size:15px;color:var(--soft);margin-top:4px}
+.extra span{display:inline-block;margin-right:12px}
+.tips{margin:6px 0 0;padding-left:20px}
+.warn{border-left:4px solid var(--acc);background:var(--bg);padding:10px 14px;border-radius:0 10px 10px 0;margin-top:14px}
+.adj{display:flex;gap:8px;margin-top:20px}
+.adj input{flex:1}
+.adj button{min-height:46px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font:800 16px Figtree,sans-serif;cursor:pointer}
+.adj button[disabled]{opacity:.6}
+footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){.go,.chips button,.tools button{transition:filter .15s,border-color .15s}.go:hover{filter:brightness(1.06)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>RRecipe</h1>
+  <p>Describe a dish in your own words. Get manual-mode settings for a TM7: time, temperature, speed and reverse for every step.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <form id="f">
+    <h2>What do you want to cook?</h2>
+    <label for="recipe">Your recipe or idea</label>
+    <textarea id="recipe" name="recipe" placeholder="e.g. A creamy mushroom risotto, or paste a normal recipe from a book or website"></textarea>
+    <div class="chips" id="chips">
+      <button type="button">Leek and potato soup</button>
+      <button type="button">Mushroom risotto</button>
+      <button type="button">Bread dough, 500 g flour</button>
+      <button type="button">Vanilla custard</button>
+      <button type="button">Steamed fish with vegetables</button>
+    </div>
+    <div class="row">
+      <div><label for="servings">Servings</label><input id="servings" name="servings" type="number" min="1" max="12" value="4" inputmode="numeric"></div>
+      <div><label for="lang">Answer in</label><select id="lang" name="lang"><option value="English">English</option><option value="European Portuguese">Português</option></select></div>
+    </div>
+    <button class="go" id="go" type="submit">Get the settings</button>
+    <p class="status" id="status" role="status"></p>
+    <p class="note">Settings come from Claude and can be wrong. Never fill the bowl above the 2.2 L mark, and blend hot food slowly. Check your machine's manual if a setting looks off.</p>
+  </form>
+
+  <section class="res" aria-live="polite">
+    <div class="reshead">
+      <h2 id="rtitle"></h2>
+      <div class="tools"><button type="button" id="copy">Copy</button></div>
+    </div>
+    <p class="tag" id="rtag"></p>
+    <h3>Ingredients</h3>
+    <ul class="ing" id="ing"></ul>
+    <h3>Steps</h3>
+    <ol class="steps" id="steps"></ol>
+    <div id="tipsBox"></div>
+    <form class="adj" id="adjf">
+      <label for="adjust" style="position:absolute;left:-9999px">Change something</label>
+      <input id="adjust" name="adjust" placeholder="Change something, e.g. make it vegan, or no butterfly whisk">
+      <button id="adjgo" type="submit">Adjust</button>
+    </form>
+  </section>
+</div></main>
+
+<footer class="band"><div class="wrap">RRecipe is an independent helper and isn't made by or affiliated with the robot's maker.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M3 3v4.5h4.5"/></svg>';
+const KEY = 'rrecipe:last';
+
+const EXAMPLE = {
+  example: true,
+  title: 'Leek and potato soup',
+  servings: 4,
+  ingredients: ['1 onion, halved', '2 leeks, white part, in chunks', '30 g olive oil', '500 g potatoes, in chunks', '800 g water', '1 stock cube or 1 tsp salt', 'Black pepper to taste'],
+  steps: [
+    {action: 'Chop the onion and leeks', add: ['onion', 'leeks'], time: '5 sec', temp: '—', speed: '5', reverse: false, accessory: '', cup: 'On', note: 'Scrape down the sides with the spatula afterwards.'},
+    {action: 'Sauté', add: ['olive oil'], time: '5 min', temp: '120 °C', speed: '1', reverse: false, accessory: '', cup: 'Off', note: 'Cup off so steam can escape.'},
+    {action: 'Cook the soup', add: ['potatoes', 'water', 'stock'], time: '25 min', temp: '100 °C', speed: '1', reverse: true, accessory: '', cup: 'Simmering basket on lid', note: 'Reverse keeps the potato chunks whole while they cook.'},
+    {action: 'Blend until smooth', add: ['pepper'], time: '1 min', temp: '—', speed: '5 → 10', reverse: false, accessory: '', cup: 'On', note: 'Raise the speed gradually; hold the cup with a cloth.'}
+  ],
+  tips: ['For a richer soup, blend in 50 g cream at speed 4 for 10 sec.'],
+  warnings: []
+};
+
+let current = EXAMPLE, busy = false;
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.steps)) current = s; } catch (e) {}
+
+function render(r) {
+  $('rtitle').textContent = r.title || 'Your recipe';
+  $('rtag').textContent = r.example ? 'Example — your own recipe will appear here.' : `${r.servings ? r.servings + ' servings · ' : ''}TM7 manual mode`;
+  $('ing').innerHTML = (r.ingredients || []).map(i => `<li>${esc(i)}</li>`).join('');
+  $('steps').innerHTML = (r.steps || []).map((s, i) => `
+    <li class="step">
+      <span class="num">${i + 1}</span>
+      <div class="act">${esc(s.action)}</div>
+      ${s.add && s.add.length ? `<div class="add">Add: ${esc(s.add.join(', '))}</div>` : ''}
+      <div class="disp">
+        <div><small>Time</small><b>${esc(s.time || '—')}</b></div>
+        <div><small>Temp</small><b>${esc(s.temp || '—')}</b></div>
+        <div><small>Speed</small><b>${esc(s.speed || '—')}</b></div>
+        <div class="${s.reverse ? 'on' : ''}"><small>Reverse</small><b>${s.reverse ? REV + 'On' : 'Off'}</b></div>
+      </div>
+      ${(s.cup || s.accessory || s.note) ? `<div class="extra">${s.cup ? `<span>Measuring cup: ${esc(s.cup)}</span>` : ''}${s.accessory ? `<span>Accessory: ${esc(s.accessory)}</span>` : ''}${s.note ? `<div>${esc(s.note)}</div>` : ''}</div>` : ''}
+    </li>`).join('');
+  const tips = r.tips || [], warns = r.warnings || [];
+  $('tipsBox').innerHTML =
+    (tips.length ? `<h3>Tips</h3><ul class="tips">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '') +
+    warns.map(w => `<div class="warn">${esc(w)}</div>`).join('');
+}
+
+function asText(r) {
+  const lines = [r.title, '', 'Ingredients:', ...(r.ingredients || []).map(i => '- ' + i), '', 'Steps:'];
+  (r.steps || []).forEach((s, i) => {
+    lines.push(`${i + 1}. ${s.action}${s.add && s.add.length ? ' (add: ' + s.add.join(', ') + ')' : ''}`);
+    lines.push(`   ${s.time || '—'} / ${s.temp || '—'} / speed ${s.speed || '—'}${s.reverse ? ' / reverse' : ''}${s.cup ? ' / cup: ' + s.cup : ''}${s.accessory ? ' / ' + s.accessory : ''}`);
+    if (s.note) lines.push('   ' + s.note);
+  });
+  if ((r.tips || []).length) lines.push('', 'Tips:', ...r.tips.map(t => '- ' + t));
+  if ((r.warnings || []).length) lines.push('', ...r.warnings);
+  return lines.join('\n');
+}
+
+function setBusy(b, msg, err) {
+  busy = b;
+  $('go').disabled = b; $('adjgo').disabled = b;
+  $('go').textContent = b ? 'Working out the settings…' : 'Get the settings';
+  $('status').textContent = msg || '';
+  $('status').classList.toggle('err', !!err);
+}
+
+// Sends the request to the Cloudflare function at /api/recipe, which asks Claude.
+async function ask(payload) {
+  if (busy) return false;
+  setBusy(true, 'Asking Claude… this can take up to a minute.');
+  try {
+    const res = await fetch('/api/recipe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...payload, lang: $('lang').value, servings: $('servings').value })
+    });
+    let r = null;
+    try { r = await res.json(); } catch (e) {}
+    if (!res.ok || !r || !Array.isArray(r.steps)) {
+      setBusy(false, (r && r.error) || 'Something went wrong. Try again.', true);
+      return false;
+    }
+    current = r;
+    try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {}
+    render(r);
+    setBusy(false, 'Done.');
+    return true;
+  } catch (e) {
+    setBusy(false, 'Could not reach the server. Check your connection and try again.', true);
+    return false;
+  }
+}
+
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const txt = $('recipe').value.trim();
+  if (!txt) { $('status').textContent = 'Describe a dish first.'; $('recipe').focus(); return; }
+  ask({ recipe: txt });
+});
+
+$('adjf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = $('adjust').value.trim();
+  if (!a) return;
+  const base = { ...current }; delete base.example;
+  if (await ask({ adjust: a, current: base })) $('adjust').value = '';
+});
+
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('recipe').value = b.textContent;
+  $('recipe').dispatchEvent(new Event('input', { bubbles: true }));
+  $('recipe').focus();
+});
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(asText(current)); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('copy').textContent = 'Copy', 1600);
+});
+
+render(current);
+}
+</script>
+</body>
+</html>

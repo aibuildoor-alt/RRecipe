@@ -1,0 +1,15 @@
+{
+  "name": "rrecipe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev . --port 8788"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}
