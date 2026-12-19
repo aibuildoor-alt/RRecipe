@@ -23,8 +23,8 @@ const Step = z.object({
 const Recipe = z.object({
   title: z.string(),
   servings: z.number(),
-  ingredients: z.array(z.string()),
-  steps: z.array(Step),
+  ingredients: z.array(z.string()).min(1),
+  steps: z.array(Step).min(1),
   tips: z.array(z.string()),
   warnings: z.array(z.string()),
 });
@@ -46,8 +46,23 @@ Machine facts to respect:
 Be realistic: chop first, sauté at 120 °C speed 1, simmer at 98–100 °C. Start a new step whenever the settings change. Scale amounts to the servings, in grams where sensible.
 "add" lists what goes into the bowl in that step. "accessory" is "" or e.g. "Butterfly whisk", "Varoma", "Simmering basket". "cup" says what goes on the lid. "note" is one short practical tip or "".
 "warnings" lists only real safety or capacity problems, otherwise it is empty.
-If the request is not about food, set the title to a short explanation and leave the lists empty.
-Write all text in the language the user asks for.`;
+"ingredients" must list every ingredient with its amount, and "steps" must contain every step of the recipe, usually 4 to 10. Never leave them empty. If the user only names a dish, use a typical recipe for it.
+Write all text in the language the user asks for.
+
+Example of a complete answer for "leek and potato soup", 4 servings:
+${JSON.stringify({
+  title: "Leek and potato soup",
+  servings: 4,
+  ingredients: ["1 onion, halved", "2 leeks, white part, in chunks", "30 g olive oil", "500 g potatoes, in chunks", "800 g water", "1 stock cube", "Black pepper to taste"],
+  steps: [
+    { action: "Chop the onion and leeks", add: ["onion", "leeks"], time: "5 sec", temp: "—", speed: "5", reverse: false, accessory: "", cup: "On", note: "Scrape down the sides afterwards." },
+    { action: "Sauté", add: ["olive oil"], time: "5 min", temp: "120 °C", speed: "1", reverse: false, accessory: "", cup: "Off", note: "" },
+    { action: "Cook the soup", add: ["potatoes", "water", "stock cube"], time: "25 min", temp: "100 °C", speed: "1", reverse: true, accessory: "", cup: "Simmering basket on lid", note: "Reverse keeps the potatoes whole while they cook." },
+    { action: "Blend until smooth", add: ["pepper"], time: "1 min", temp: "—", speed: "5 → 10", reverse: false, accessory: "", cup: "On", note: "Raise the speed gradually." },
+  ],
+  tips: ["For a richer soup, blend in 50 g cream at speed 4 for 10 sec."],
+  warnings: [],
+})}`;
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -84,34 +99,43 @@ export async function onRequestPost({ request, env }) {
     prompt = `Servings: ${servings}\nWrite all text in ${lang}.\n\nThe user's recipe or idea:\n"""${recipe}"""`;
   }
 
-  let out;
-  try {
-    out = await env.AI.run(MODEL, {
-      messages: [
-        { role: "system", content: SYSTEM },
-        { role: "user", content: prompt },
-      ],
-      response_format: { type: "json_schema", json_schema: SCHEMA },
-      max_tokens: 3000,
-    });
-  } catch (err) {
-    const msg = String(err?.message || err);
-    if (/neuron|daily|limit|quota|capacity|4006|3036/i.test(msg)) {
-      return json({ error: "Today's free AI allowance is used up. Try again tomorrow." }, 429);
+  const messages = [
+    { role: "system", content: SYSTEM },
+    { role: "user", content: prompt },
+  ];
+
+  // The free model sometimes answers with empty lists; ask once more if it does.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    let out;
+    try {
+      out = await env.AI.run(MODEL, {
+        messages,
+        response_format: { type: "json_schema", json_schema: SCHEMA },
+        max_tokens: 3000,
+      });
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (/neuron|daily|limit|quota|capacity|4006|3036/i.test(msg)) {
+        return json({ error: "Today's free AI allowance is used up. Try again tomorrow." }, 429);
+      }
+      if (attempt === 2) {
+        return json({ error: "The AI service had a problem. Try again." }, 502);
+      }
+      continue;
     }
-    if (/JSON Mode/i.test(msg)) {
-      return json({ error: "The AI couldn't format an answer for that. Try describing it differently." }, 502);
+
+    let data = out?.response;
+    if (typeof data === "string") {
+      try { data = JSON.parse(data); } catch { data = null; }
     }
-    return json({ error: "The AI service had a problem. Try again." }, 502);
+    const parsed = Recipe.safeParse(data);
+    if (parsed.success) return json(parsed.data);
+
+    messages.push(
+      { role: "assistant", content: typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? {}) },
+      { role: "user", content: "That answer is incomplete: the ingredients and steps are missing or empty. Reply again with the complete recipe: every ingredient with its amount and every step with time, temperature, speed and reverse." },
+    );
   }
 
-  let data = out?.response;
-  if (typeof data === "string") {
-    try { data = JSON.parse(data); } catch { data = null; }
-  }
-  const parsed = Recipe.safeParse(data);
-  if (!parsed.success) {
-    return json({ error: "The answer came back in the wrong shape. Try again." }, 502);
-  }
-  return json(parsed.data);
+  return json({ error: "The AI didn't return a complete recipe. Try again, or describe the dish in more detail." }, 502);
 }

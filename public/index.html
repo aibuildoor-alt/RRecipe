@@ -198,8 +198,8 @@ async function ask(payload) {
     });
     let r = null;
     try { r = await res.json(); } catch (e) {}
-    if (!res.ok || !r || !Array.isArray(r.steps)) {
-      setBusy(false, (r && r.error) || 'Something went wrong. Try again.', true);
+    if (!res.ok || !r || !Array.isArray(r.steps) || !r.steps.length) {
+      setBusy(false, (r && r.error) || 'The answer came back without steps. Try again.', true);
       return false;
     }
     current = r;
