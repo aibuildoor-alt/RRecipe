@@ -54,7 +54,8 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .disp div{padding:9px 10px;border-left:1px solid #3a4047}
 .disp div:first-child{border-left:0}
 .disp small{display:block;color:var(--dispSoft);font-size:13px}
-.disp b{font-size:clamp(17px,2.4vw,22px);font-weight:800;white-space:nowrap}
+.disp b{display:block;font-size:clamp(17px,2.4vw,22px);line-height:1.2;font-weight:800;overflow-wrap:break-word}
+.disp b.long{font-size:15px}
 .disp .on b{color:#ff8a73}
 .disp svg{width:20px;height:20px;vertical-align:-3px;margin-right:4px}
 @media(max-width:420px){.disp{grid-template-columns:repeat(2,minmax(0,1fr))}.disp div:nth-child(3){border-left:0}.disp div:nth-child(n+3){border-top:1px solid #343a40}}
@@ -143,6 +144,9 @@ const EXAMPLE = {
 let current = EXAMPLE, busy = false;
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.steps)) current = s; } catch (e) {}
 
+// One value in the dark display; long ones like "Dough mode" get a smaller size and may wrap.
+const val = v => { const t = String(v || '—'); return `<b${t.length > 6 ? ' class="long"' : ''}>${esc(t)}</b>`; };
+
 function render(r) {
   $('rtitle').textContent = r.title || 'Your recipe';
   $('rtag').textContent = r.example ? 'Example — your own recipe will appear here.' : `${r.servings ? r.servings + ' servings · ' : ''}TM7 manual mode`;
@@ -153,9 +157,9 @@ function render(r) {
       <div class="act">${esc(s.action)}</div>
       ${s.add && s.add.length ? `<div class="add">Add: ${esc(s.add.join(', '))}</div>` : ''}
       <div class="disp">
-        <div><small>Time</small><b>${esc(s.time || '—')}</b></div>
-        <div><small>Temp</small><b>${esc(s.temp || '—')}</b></div>
-        <div><small>Speed</small><b>${esc(s.speed || '—')}</b></div>
+        <div><small>Time</small>${val(s.time)}</div>
+        <div><small>Temp</small>${val(s.temp)}</div>
+        <div><small>Speed</small>${val(s.speed)}</div>
         <div class="${s.reverse ? 'on' : ''}"><small>Reverse</small><b>${s.reverse ? REV + 'On' : 'Off'}</b></div>
       </div>
       ${(s.cup || s.accessory || s.note) ? `<div class="extra">${s.cup ? `<span>Measuring cup: ${esc(s.cup)}</span>` : ''}${s.accessory ? `<span>Accessory: ${esc(s.accessory)}</span>` : ''}${s.note ? `<div>${esc(s.note)}</div>` : ''}</div>` : ''}
