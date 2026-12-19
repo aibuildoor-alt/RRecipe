@@ -1,0 +1,8 @@
+# Cloudflare Pages settings. The AI binding lives here because the
+# dashboard doesn't let you add bindings to this project.
+name = "rrecipe"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npx wrangler@4.176.0 pages dev public --port 8788 --compatibility-date=2026-12-01"
+    "dev": "npx wrangler@4.176.0 pages dev --port 8788"
   },
   "dependencies": {
     "zod": "4.6.7"

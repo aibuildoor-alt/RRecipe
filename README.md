@@ -4,13 +4,12 @@ Describe a dish in plain words and get manual-mode settings for a TM7 kitchen ro
 
 - `public/index.html`: the whole page (HTML, CSS and JS in one file).
 - `functions/api/recipe.js`: a Cloudflare Pages Function that asks Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) and returns the steps as JSON. The machine rules the AI follows are in `SYSTEM` in that file.
-- No `wrangler.toml`: all Cloudflare settings live in the dashboard.
+- `wrangler.toml`: Cloudflare settings, including the Workers AI binding `AI`. Because it's here, the dashboard shows bindings as read-only.
 
 ## Deploy on Cloudflare Pages
 
 1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → pick this repo.
-2. Build settings: framework preset **None**, build command `npm install`, build output directory `public`.
-3. Your project → **Settings** → **Bindings** → **Add** → **Workers AI**. Variable name: `AI`. Save, then redeploy (**Deployments** → ⋯ → **Retry deployment**).
+2. Build settings: framework preset **None**, build command `npm install`. The output folder (`public`) and the AI binding come from `wrangler.toml`; nothing else to add.
 
 ## Cost
 
@@ -23,4 +22,4 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:8788. Without the AI binding the page loads, but asking for settings shows a setup message. To use the real AI locally, run `npx wrangler login`, then add `--ai AI` to the dev command. That uses the same daily allowance.
+The AI binding always runs on Cloudflare, so first sign in once with `npx wrangler login`. Then open http://localhost:8788. Local requests use the same daily allowance.
