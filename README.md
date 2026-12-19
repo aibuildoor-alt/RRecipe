@@ -4,7 +4,7 @@ Describe a dish in plain words and get manual-mode settings for a TM7 kitchen ro
 
 - `public/index.html`: the whole page (HTML, CSS and JS in one file).
 - `functions/api/recipe.js`: a Cloudflare Pages Function that asks Claude (`claude-opus-5-5`) and returns the steps as JSON. The machine rules Claude follows are in `SYSTEM` in that file.
-- `wrangler.toml`: Cloudflare settings (the published folder is `public`).
+- No `wrangler.toml`: all Cloudflare settings live in the dashboard, so variables and secrets stay editable there.
 
 ## Deploy on Cloudflare Pages
 
@@ -22,7 +22,7 @@ Anyone who has the site's address can use it, and every request spends API credi
 ```
 npm install
 echo ANTHROPIC_API_KEY=your-key > .dev.vars
-npx wrangler@4.176.0 pages dev
+npm run dev
 ```
 
 Then open http://localhost:8788. `.dev.vars` is ignored by Git.
