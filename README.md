@@ -1,6 +1,8 @@
 # RRecipe
 
-Describe a dish in plain words and get manual-mode settings for a TM7 kitchen robot: time, temperature, speed and reverse for every step.
+Describe a dish in plain words and get manual-mode settings for your kitchen robot (Thermomix / Bimby TM7 or Lidl Monsieur Cuisine Smart): time, temperature, speed and reverse for every step.
+
+To add a robot: add an entry to `ROBOTS` in `functions/api/recipe.js` (its facts and Portuguese words) and to `ROBOTS` and the `#robot` menu in `public/index.html`.
 
 - `public/index.html`: the whole page (HTML, CSS and JS in one file).
 - `functions/api/recipe.js`: a Cloudflare Pages Function that asks Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) and returns the steps as JSON. The machine rules the AI follows are in `SYSTEM` in that file.

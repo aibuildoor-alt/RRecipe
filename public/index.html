@@ -83,6 +83,8 @@ footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
     <label for="recipe" data-t="recipeLabel"></label>
     <textarea id="recipe" name="recipe"></textarea>
     <div class="chips" id="chips"></div>
+    <label for="robot" data-t="robot"></label>
+    <select id="robot" name="robot"><option value="tm7">Thermomix / Bimby TM7</option><option value="mcs">Monsieur Cuisine Smart (Lidl)</option></select>
     <div class="row">
       <div><label for="servings" data-t="servings"></label><input id="servings" name="servings" type="number" min="1" max="12" value="4" inputmode="numeric"></div>
       <div><label for="lang" data-t="language"></label><select id="lang" name="lang"><option value="English">English</option><option value="European Portuguese">Português</option></select></div>
@@ -123,18 +125,19 @@ const KEY = 'rrecipe:last', LKEY = 'rrecipe:lang';
 // All page text, in English and European Portuguese.
 const T = {
   en: {
-    intro: 'Describe a dish in your own words. Get manual-mode settings for a TM7: time, temperature, speed and reverse for every step.',
+    intro: r => `Describe a dish in your own words. Get manual-mode settings for your ${r}: time, temperature, speed and reverse for every step.`,
+    robot: 'Your robot',
     ask: 'What do you want to cook?',
     recipeLabel: 'Your recipe or idea',
     placeholder: 'e.g. A creamy mushroom risotto, or paste a normal recipe from a book or website',
     chips: ['Leek and potato soup', 'Mushroom risotto', 'Bread dough, 500 g flour', 'Vanilla custard', 'Steamed fish with vegetables'],
     servings: 'Servings', language: 'Language',
     go: 'Get the settings', busy: 'Working out the settings…',
-    note: "Settings come from an AI model and can be wrong. Never fill the bowl above the 2.2 L mark, and blend hot food slowly. Check your machine's manual if a setting looks off.",
+    note: m => `Settings come from an AI model and can be wrong. Never fill the bowl above the ${m} mark, and blend hot food slowly. Check your machine's manual if a setting looks off.`,
     copy: 'Copy', copied: 'Copied', copyFail: 'Copy failed',
     ingredients: 'Ingredients', steps: 'Steps', tips: 'Tips',
     example: 'Example — your own recipe will appear here.',
-    tag: n => `${n} servings · TM7 manual mode`, yourRecipe: 'Your recipe',
+    tag: (n, r) => `${n} servings · ${r} manual mode`, yourRecipe: 'Your recipe',
     add: 'Add', time: 'Time', temp: 'Temp', speed: 'Speed', reverse: 'Reverse', on: 'On', off: 'Off',
     cup: 'Measuring cup', accessory: 'Accessory',
     adjustLabel: 'Change something', adjustPh: 'Change something, e.g. make it vegan, or no butterfly whisk', adjust: 'Adjust',
@@ -153,18 +156,19 @@ const T = {
     }
   },
   pt: {
-    intro: 'Descreva um prato por palavras suas. Receba as definições do modo manual para a TM7: tempo, temperatura, velocidade e sentido inverso em cada passo.',
+    intro: r => `Descreva um prato por palavras suas. Receba as definições do modo manual para o seu robô ${r}: tempo, temperatura, velocidade e sentido inverso em cada passo.`,
+    robot: 'O seu robô',
     ask: 'O que quer cozinhar?',
     recipeLabel: 'A sua receita ou ideia',
     placeholder: 'ex.: Um risotto cremoso de cogumelos, ou cole uma receita normal de um livro ou site',
     chips: ['Sopa de alho-francês e batata', 'Risotto de cogumelos', 'Massa de pão, 500 g de farinha', 'Leite-creme de baunilha', 'Peixe a vapor com legumes'],
     servings: 'Doses', language: 'Idioma',
     go: 'Obter as definições', busy: 'A calcular as definições…',
-    note: 'As definições vêm de um modelo de IA e podem estar erradas. Nunca encha o copo acima da marca dos 2,2 L e triture alimentos quentes devagar. Consulte o manual da máquina se alguma definição parecer estranha.',
+    note: m => `As definições vêm de um modelo de IA e podem estar erradas. Nunca encha o copo acima da marca dos ${m} e triture alimentos quentes devagar. Consulte o manual da máquina se alguma definição parecer estranha.`,
     copy: 'Copiar', copied: 'Copiado', copyFail: 'Não foi possível copiar',
     ingredients: 'Ingredientes', steps: 'Passos', tips: 'Dicas',
     example: 'Exemplo — a sua receita aparece aqui.',
-    tag: n => `${n} doses · TM7 modo manual`, yourRecipe: 'A sua receita',
+    tag: (n, r) => `${n} doses · ${r} modo manual`, yourRecipe: 'A sua receita',
     add: 'Adicionar', time: 'Tempo', temp: 'Temp.', speed: 'Velocidade', reverse: 'Inversa', on: 'Sim', off: 'Não',
     cup: 'Copo medida', accessory: 'Acessório',
     adjustLabel: 'Alterar algo', adjustPh: 'Alterar algo, ex.: torná-la vegana, ou sem borboleta', adjust: 'Ajustar',
@@ -209,6 +213,22 @@ const EXAMPLES = {
   }
 };
 
+// Robots the page offers: short name and the bowl's maximum fill.
+const ROBOTS = {
+  tm7: { name: 'TM7', max: { en: '2.2 L', pt: '2,2 L' } },
+  mcs: { name: 'Monsieur Cuisine Smart', max: { en: '3 L', pt: '3 L' } }
+};
+const RKEY = 'rrecipe:robot';
+let R = 'tm7';
+try { const v = localStorage.getItem(RKEY); if (ROBOTS[v]) R = v; } catch (e) {}
+
+// The example recipe, adjusted for the chosen robot (the Monsieur Cuisine has no simmering basket on the lid).
+const example = () => {
+  const e = JSON.parse(JSON.stringify(EXAMPLES[L]));
+  if (R === 'mcs') e.steps[2].cup = L === 'pt' ? 'Retirado' : 'Off';
+  return e;
+};
+
 let L = 'en', current = null, busy = false;
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.steps) && s.steps.length && !s.example) current = s; } catch (e) {}
 try { L = localStorage.getItem(LKEY) || ((navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en'); } catch (e) {}
@@ -219,6 +239,8 @@ const t = () => T[L];
 const PT_WORDS = [
   [/simmering basket on (the )?lid/gi, 'Cesto sobre a tampa'], [/simmering basket/gi, 'Cesto'],
   [/butterfly( whisk)?/gi, 'Borboleta'], [/dough mode/gi, 'Modo massa'], [/browning mode/gi, 'Modo dourar'],
+  [/stirring attachment/gi, 'Misturador'], [/cooking basket/gi, 'Cesto de cozedura'], [/steamer attachment/gi, 'Acessório de vapor'],
+  [/steam program/gi, 'Programa vapor'], [/browning program/gi, 'Programa dourar'], [/dough program/gi, 'Programa massa'],
   [/\bspoon\b/gi, 'Colher'], [/\bsecs?\b/gi, 'seg'], [/\bspatula\b/gi, 'Espátula']
 ];
 const pt = (v, field) => {
@@ -235,7 +257,7 @@ const val = v => { const s = String(v || '—'); return `<b${s.length > 6 || /\p
 function render(r) {
   const x = t();
   $('rtitle').textContent = r.title || x.yourRecipe;
-  $('rtag').textContent = r.example ? x.example : x.tag(r.servings || $('servings').value || 4);
+  $('rtag').textContent = r.example ? x.example : x.tag(r.servings || $('servings').value || 4, ROBOTS[r.robot || R].name);
   $('ing').innerHTML = (r.ingredients || []).map(i => `<li>${esc(i)}</li>`).join('');
   $('steps').innerHTML = (r.steps || []).map((s, i) => `
     <li class="step">
@@ -260,7 +282,8 @@ function render(r) {
 function applyLang() {
   const x = t();
   document.documentElement.lang = L === 'pt' ? 'pt-PT' : 'en';
-  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = x[el.dataset.t]; });
+  document.querySelectorAll('[data-t]').forEach(el => { const v = x[el.dataset.t]; el.textContent = el.dataset.t === 'intro' ? v(ROBOTS[R].name) : el.dataset.t === 'note' ? v(ROBOTS[R].max[L]) : v; });
+  $('robot').value = R;
   $('recipe').placeholder = x.placeholder;
   $('adjust').placeholder = x.adjustPh;
   $('chips').innerHTML = x.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
@@ -268,7 +291,7 @@ function applyLang() {
   if (!busy) $('go').textContent = x.go;
   $('copy').textContent = x.copy;
   $('status').textContent = '';
-  render(current || EXAMPLES[L]);
+  render(current || example());
 }
 
 function asText(r) {
@@ -300,7 +323,7 @@ async function ask(payload) {
     const res = await fetch('/api/recipe', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...payload, lang: $('lang').value, servings: $('servings').value })
+      body: JSON.stringify({ ...payload, lang: $('lang').value, servings: $('servings').value, robot: R })
     });
     let r = null;
     try { r = await res.json(); } catch (e) {}
@@ -319,6 +342,14 @@ async function ask(payload) {
   }
 }
 
+$('robot').addEventListener('change', () => {
+  R = ROBOTS[$('robot').value] ? $('robot').value : 'tm7';
+  try { localStorage.setItem(RKEY, R); } catch (e) {}
+  // A recipe made for the other robot no longer fits: go back to the example.
+  if (current && (current.robot || 'tm7') !== R) current = null;
+  applyLang();
+});
+
 $('lang').addEventListener('change', () => {
   L = $('lang').value === 'European Portuguese' ? 'pt' : 'en';
   try { localStorage.setItem(LKEY, L); } catch (e) {}
@@ -336,7 +367,7 @@ $('adjf').addEventListener('submit', async e => {
   e.preventDefault();
   const a = $('adjust').value.trim();
   if (!a) return;
-  const base = { ...(current || EXAMPLES[L]) }; delete base.example;
+  const base = { ...(current || example()) }; delete base.example;
   if (await ask({ adjust: a, current: base })) $('adjust').value = '';
 });
 
@@ -348,7 +379,7 @@ $('chips').addEventListener('click', e => {
 
 $('copy').addEventListener('click', async () => {
   const x = t();
-  try { await navigator.clipboard.writeText(asText(current || EXAMPLES[L])); $('copy').textContent = x.copied; }
+  try { await navigator.clipboard.writeText(asText(current || example())); $('copy').textContent = x.copied; }
   catch (e) { $('copy').textContent = x.copyFail; }
   setTimeout(() => $('copy').textContent = t().copy, 1600);
 });
