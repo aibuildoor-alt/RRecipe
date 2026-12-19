@@ -5,7 +5,7 @@ Describe a dish in plain words and get manual-mode settings for your kitchen rob
 To add a robot: add an entry to `ROBOTS` in `functions/api/recipe.js` (its facts and Portuguese words) and to `ROBOTS` and the `#robot` menu in `public/index.html`.
 
 - `public/index.html`: the whole page (HTML, CSS and JS in one file).
-- `functions/api/recipe.js`: a Cloudflare Pages Function that asks Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) and returns the steps as JSON. The machine rules the AI follows are in `SYSTEM` in that file.
+- `functions/api/recipe.js`: a Cloudflare Pages Function that asks Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) and returns the steps as JSON. The machine facts for each robot are in `ROBOTS` in that file.
 - `wrangler.toml`: Cloudflare settings, including the Workers AI binding `AI`. Because it's here, the dashboard shows bindings as read-only.
 
 ## Deploy on Cloudflare Pages
