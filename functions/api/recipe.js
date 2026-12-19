@@ -87,16 +87,21 @@ export async function onRequestPost({ request, env }) {
   const recipe = String(body.recipe ?? "").trim();
   const adjust = String(body.adjust ?? "").trim();
 
+  // In Portuguese, every value must use the Bimby's own words, including the machine terms.
+  const langRule = lang === "European Portuguese"
+    ? 'Write all text in European Portuguese (Portugal), including every value. Use the Bimby words: speed "Colher" (never "Spoon"), "Turbo", "Modo massa" (never "Dough mode"), temp "Varoma" or "Modo dourar" (never "Browning mode"); accessory "Borboleta" (never "Butterfly whisk"), "Cesto" (never "Simmering basket"), "Varoma"; cup "Colocado", "Retirado" or "Cesto sobre a tampa" (never "On", "Off" or English). Times like "10 seg", "3 min", "1 min 30 seg". No English words anywhere.'
+    : 'Write all text in English.';
+
   let prompt;
   if (adjust) {
     const current = Recipe.safeParse(body.current);
     if (!current.success) return json({ error: "Nothing to adjust yet. Get settings for a recipe first.", code: "nothing" }, 400);
     if (adjust.length > MAX_TEXT) return json({ error: "That change request is too long.", code: "tooLong" }, 400);
-    prompt = `Write all text in ${lang}.\n\nCurrent settings:\n${JSON.stringify(current.data)}\n\nChange requested by the user:\n"""${adjust}"""\n\nReturn the full updated recipe.`;
+    prompt = `${langRule}\n\nCurrent settings:\n${JSON.stringify(current.data)}\n\nChange requested by the user:\n"""${adjust}"""\n\nReturn the full updated recipe.`;
   } else {
     if (!recipe) return json({ error: "Describe a dish first.", code: "describe" }, 400);
     if (recipe.length > MAX_TEXT) return json({ error: `Please keep the recipe under ${MAX_TEXT} characters.`, code: "tooLong" }, 400);
-    prompt = `Servings: ${servings}\nWrite all text in ${lang}.\n\nThe user's recipe or idea:\n"""${recipe}"""`;
+    prompt = `Servings: ${servings}\n${langRule}\n\nThe user's recipe or idea:\n"""${recipe}"""`;
   }
 
   const messages = [

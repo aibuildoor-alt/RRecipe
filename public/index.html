@@ -54,7 +54,7 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .disp div{padding:9px 10px;border-left:1px solid #3a4047}
 .disp div:first-child{border-left:0}
 .disp small{display:block;color:var(--dispSoft);font-size:13px}
-.disp b{display:block;font-size:clamp(17px,2.4vw,22px);line-height:1.2;font-weight:800;overflow-wrap:break-word}
+.disp b{display:block;font-size:clamp(17px,2.4vw,22px);line-height:1.2;font-weight:800;overflow-wrap:normal;word-break:keep-all;hyphens:none}
 .disp b.long{font-size:15px}
 .disp .on b{color:#ff8a73}
 .disp svg{width:20px;height:20px;vertical-align:-3px;margin-right:4px}
@@ -215,8 +215,22 @@ try { L = localStorage.getItem(LKEY) || ((navigator.language || '').toLowerCase(
 if (!T[L]) L = 'en';
 const t = () => T[L];
 
-// One value in the dark display; long ones like "Dough mode" get a smaller size and may wrap.
-const val = v => { const s = String(v || '—'); return `<b${s.length > 6 ? ' class="long"' : ''}>${esc(s)}</b>`; };
+// In Portuguese, swap English machine words the AI may still use for the Bimby's own words.
+const PT_WORDS = [
+  [/simmering basket on (the )?lid/gi, 'Cesto sobre a tampa'], [/simmering basket/gi, 'Cesto'],
+  [/butterfly( whisk)?/gi, 'Borboleta'], [/dough mode/gi, 'Modo massa'], [/browning mode/gi, 'Modo dourar'],
+  [/\bspoon\b/gi, 'Colher'], [/\bsecs?\b/gi, 'seg'], [/\bspatula\b/gi, 'Espátula']
+];
+const pt = (v, field) => {
+  let s = String(v || '');
+  if (L !== 'pt' || !s) return s;
+  if (field === 'cup') { if (/^on$/i.test(s.trim())) return 'Colocado'; if (/^off$/i.test(s.trim())) return 'Retirado'; }
+  for (const [re, w] of PT_WORDS) s = s.replace(re, w);
+  return s;
+};
+
+// One value in the dark display. Words never split; values with a long word get a smaller size.
+const val = v => { const s = String(v || '—'); return `<b${s.length > 6 || /\p{L}{5,}/u.test(s) ? ' class="long"' : ''}>${esc(s)}</b>`; };
 
 function render(r) {
   const x = t();
@@ -229,12 +243,12 @@ function render(r) {
       <div class="act">${esc(s.action)}</div>
       ${s.add && s.add.length ? `<div class="add">${x.add}: ${esc(s.add.join(', '))}</div>` : ''}
       <div class="disp">
-        <div><small>${x.time}</small>${val(s.time)}</div>
-        <div><small>${x.temp}</small>${val(s.temp)}</div>
-        <div><small>${x.speed}</small>${val(s.speed)}</div>
+        <div><small>${x.time}</small>${val(pt(s.time))}</div>
+        <div><small>${x.temp}</small>${val(pt(s.temp))}</div>
+        <div><small>${x.speed}</small>${val(pt(s.speed))}</div>
         <div class="${s.reverse ? 'on' : ''}"><small>${x.reverse}</small><b>${s.reverse ? REV + x.on : x.off}</b></div>
       </div>
-      ${(s.cup || s.accessory || s.note) ? `<div class="extra">${s.cup ? `<span>${x.cup}: ${esc(s.cup)}</span>` : ''}${s.accessory ? `<span>${x.accessory}: ${esc(s.accessory)}</span>` : ''}${s.note ? `<div>${esc(s.note)}</div>` : ''}</div>` : ''}
+      ${(s.cup || s.accessory || s.note) ? `<div class="extra">${s.cup ? `<span>${x.cup}: ${esc(pt(s.cup, 'cup'))}</span>` : ''}${s.accessory ? `<span>${x.accessory}: ${esc(pt(s.accessory))}</span>` : ''}${s.note ? `<div>${esc(s.note)}</div>` : ''}</div>` : ''}
     </li>`).join('');
   const tips = r.tips || [], warns = r.warnings || [];
   $('tipsBox').innerHTML =
@@ -262,7 +276,7 @@ function asText(r) {
   const lines = [r.title, '', x.ingredients + ':', ...(r.ingredients || []).map(i => '- ' + i), '', x.steps + ':'];
   (r.steps || []).forEach((s, i) => {
     lines.push(`${i + 1}. ${s.action}${s.add && s.add.length ? ` (${x.add.toLowerCase()}: ${s.add.join(', ')})` : ''}`);
-    lines.push(`   ${s.time || '—'} / ${s.temp || '—'} / ${x.speed.toLowerCase()} ${s.speed || '—'}${s.reverse ? ' / ' + x.reverse.toLowerCase() : ''}${s.cup ? ` / ${x.cup.toLowerCase()}: ${s.cup}` : ''}${s.accessory ? ' / ' + s.accessory : ''}`);
+    lines.push(`   ${pt(s.time) || '—'} / ${pt(s.temp) || '—'} / ${x.speed.toLowerCase()} ${pt(s.speed) || '—'}${s.reverse ? ' / ' + x.reverse.toLowerCase() : ''}${s.cup ? ` / ${x.cup.toLowerCase()}: ${pt(s.cup, 'cup')}` : ''}${s.accessory ? ' / ' + pt(s.accessory) : ''}`);
     if (s.note) lines.push('   ' + s.note);
   });
   if ((r.tips || []).length) lines.push('', x.tips + ':', ...r.tips.map(v => '- ' + v));
