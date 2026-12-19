@@ -1,12 +1,12 @@
 // Cloudflare Pages Function: POST /api/recipe
-// Turns a plain-words recipe into TM7 manual-mode settings using Claude.
-// Needs the secret ANTHROPIC_API_KEY set in the Cloudflare Pages project.
+// Turns a plain-words recipe into TM7 manual-mode settings using Cloudflare Workers AI.
+// Needs a Workers AI binding named AI on the Pages project (Settings > Bindings).
+// Free plan: 10,000 neurons a day; one recipe uses roughly 300, so about 30 recipes a day.
 
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 
-const MAX_TEXT = 4000; // longest recipe text accepted, to keep costs predictable
+const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const MAX_TEXT = 4000; // longest recipe text accepted
 
 const Step = z.object({
   action: z.string(),
@@ -29,7 +29,9 @@ const Recipe = z.object({
   warnings: z.array(z.string()),
 });
 
-const SYSTEM = `You turn recipes into manual-mode settings for a Thermomix / Bimby TM7 kitchen robot.
+const { $schema, ...SCHEMA } = z.toJSONSchema(Recipe);
+
+const SYSTEM = `You turn recipes into manual-mode settings for a Thermomix / Bimby TM7 kitchen robot. Reply only with JSON matching the schema.
 
 Machine facts to respect:
 - Bowl 2.2 litres maximum; keep hot liquids well under that, especially when blending.
@@ -42,7 +44,8 @@ Machine facts to respect:
 - Write times like "10 sec", "3 min", "1 min 30 sec".
 
 Be realistic: chop first, sauté at 120 °C speed 1, simmer at 98–100 °C. Start a new step whenever the settings change. Scale amounts to the servings, in grams where sensible.
-"accessory" is "" or e.g. "Butterfly whisk", "Varoma", "Simmering basket". "warnings" lists only real safety or capacity problems, otherwise it is empty.
+"add" lists what goes into the bowl in that step. "accessory" is "" or e.g. "Butterfly whisk", "Varoma", "Simmering basket". "cup" says what goes on the lid. "note" is one short practical tip or "".
+"warnings" lists only real safety or capacity problems, otherwise it is empty.
 If the request is not about food, set the title to a short explanation and leave the lists empty.
 Write all text in the language the user asks for.`;
 
@@ -53,8 +56,8 @@ const json = (body, status = 200) =>
   });
 
 export async function onRequestPost({ request, env }) {
-  if (!env.ANTHROPIC_API_KEY) {
-    return json({ error: "The site isn't set up yet: the ANTHROPIC_API_KEY secret is missing in Cloudflare." }, 500);
+  if (!env.AI) {
+    return json({ error: "The site isn't set up yet: add a Workers AI binding named AI in Cloudflare, then redeploy." }, 500);
   }
 
   let body;
@@ -81,36 +84,34 @@ export async function onRequestPost({ request, env }) {
     prompt = `Servings: ${servings}\nWrite all text in ${lang}.\n\nThe user's recipe or idea:\n"""${recipe}"""`;
   }
 
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-
+  let out;
   try {
-    const message = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      system: SYSTEM,
-      output_config: { effort: "medium", format: betaZodOutputFormat(Recipe) },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      messages: [{ role: "user", content: prompt }],
+    out = await env.AI.run(MODEL, {
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: prompt },
+      ],
+      response_format: { type: "json_schema", json_schema: SCHEMA },
+      max_tokens: 3000,
     });
-
-    if (message.stop_reason === "refusal") {
-      return json({ error: "Claude couldn't help with that request." }, 422);
-    }
-    if (!message.parsed_output) {
-      return json({ error: "The answer came back in the wrong shape. Try again." }, 502);
-    }
-    return json(message.parsed_output);
   } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) {
-      return json({ error: "Too many requests right now. Wait a minute and try again." }, 429);
+    const msg = String(err?.message || err);
+    if (/neuron|daily|limit|quota|capacity|4006|3036/i.test(msg)) {
+      return json({ error: "Today's free AI allowance is used up. Try again tomorrow." }, 429);
     }
-    if (err instanceof Anthropic.AuthenticationError) {
-      return json({ error: "The site's Claude API key is not valid." }, 500);
+    if (/JSON Mode/i.test(msg)) {
+      return json({ error: "The AI couldn't format an answer for that. Try describing it differently." }, 502);
     }
-    if (err instanceof Anthropic.APIError) {
-      return json({ error: `Claude API error (${err.status ?? "network"}). Try again.` }, 502);
-    }
-    return json({ error: "Something went wrong. Try again." }, 500);
+    return json({ error: "The AI service had a problem. Try again." }, 502);
   }
+
+  let data = out?.response;
+  if (typeof data === "string") {
+    try { data = JSON.parse(data); } catch { data = null; }
+  }
+  const parsed = Recipe.safeParse(data);
+  if (!parsed.success) {
+    return json({ error: "The answer came back in the wrong shape. Try again." }, 502);
+  }
+  return json(parsed.data);
 }

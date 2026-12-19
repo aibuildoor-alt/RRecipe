@@ -94,7 +94,7 @@ footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
     </div>
     <button class="go" id="go" type="submit">Get the settings</button>
     <p class="status" id="status" role="status"></p>
-    <p class="note">Settings come from Claude and can be wrong. Never fill the bowl above the 2.2 L mark, and blend hot food slowly. Check your machine's manual if a setting looks off.</p>
+    <p class="note">Settings come from an AI model and can be wrong. Never fill the bowl above the 2.2 L mark, and blend hot food slowly. Check your machine's manual if a setting looks off.</p>
   </form>
 
   <section class="res" aria-live="polite">
@@ -186,10 +186,10 @@ function setBusy(b, msg, err) {
   $('status').classList.toggle('err', !!err);
 }
 
-// Sends the request to the Cloudflare function at /api/recipe, which asks Claude.
+// Sends the request to the Cloudflare function at /api/recipe, which asks Cloudflare Workers AI.
 async function ask(payload) {
   if (busy) return false;
-  setBusy(true, 'Asking Claude… this can take up to a minute.');
+  setBusy(true, 'Asking the AI… this can take up to a minute.');
   try {
     const res = await fetch('/api/recipe', {
       method: 'POST',
